@@ -85,6 +85,21 @@ class CardWidget extends StatelessWidget {
               ),
               Positioned(
                 left: 22,
+                bottom: 60,
+                child: Text(
+                  card.cardholderName.isNotEmpty
+                      ? card.cardholderName.toUpperCase()
+                      : 'CARDHOLDER',
+                  style: const TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 11,
+                    letterSpacing: 0.5,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 22,
                 bottom: 40,
                 child: Text(
                   card.expiry,
