@@ -17,7 +17,7 @@ class SummaryCards extends StatelessWidget {
         Expanded(
           child: _SummaryCard(
             icon: LucideIcons.arrowUp,
-            color: const Color(0xFF6BAF7B),
+            color: const Color(0xFF4CAF50),
             title: 'Income',
             amount: stats.totalIncome,
           ),
@@ -26,7 +26,7 @@ class SummaryCards extends StatelessWidget {
         Expanded(
           child: _SummaryCard(
             icon: LucideIcons.arrowDown,
-            color: AppColors.orange,
+            color: const Color(0xFFE74C3C),
             title: 'Expenses',
             amount: stats.totalExpenses,
           ),

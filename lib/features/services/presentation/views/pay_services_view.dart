@@ -61,7 +61,7 @@ class _PayServicesViewState extends ConsumerState<PayServicesView> {
         time:
             '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}',
         amount: amount,
-        category: 'all',
+        category: 'services',
         type: 'expense',
         referenceNumber: 'SRV-${now.millisecondsSinceEpoch}',
         cardUsed: 'Card **** 3456',

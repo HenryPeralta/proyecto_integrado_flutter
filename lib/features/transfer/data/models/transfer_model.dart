@@ -53,7 +53,9 @@ class TransferModel {
     String formatDate(dynamic dateValue) {
       if (dateValue == null) return '';
       if (dateValue is Timestamp) {
-        return dateValue.toDate().toString().split(' ')[0]; // Formato: YYYY-MM-DD
+        return dateValue.toDate().toString().split(
+          ' ',
+        )[0]; // Formato: YYYY-MM-DD
       }
       if (dateValue is DateTime) {
         return dateValue.toString().split(' ')[0];
@@ -64,7 +66,11 @@ class TransferModel {
     String formatTime(dynamic timeValue) {
       if (timeValue == null) return '';
       if (timeValue is Timestamp) {
-        return timeValue.toDate().toString().split(' ')[1].substring(0, 5); // HH:mm
+        return timeValue
+            .toDate()
+            .toString()
+            .split(' ')[1]
+            .substring(0, 5); // HH:mm
       }
       if (timeValue is DateTime) {
         return timeValue.toString().split(' ')[1].substring(0, 5);
@@ -87,10 +93,10 @@ class TransferModel {
       createdAt: map['createdAt'] is DateTime
           ? map['createdAt']
           : map['createdAt'] is Timestamp
-              ? (map['createdAt'] as Timestamp).toDate()
-              : DateTime.parse(
-                  map['createdAt'] ?? DateTime.now().toIso8601String(),
-                ),
+          ? (map['createdAt'] as Timestamp).toDate()
+          : DateTime.parse(
+              map['createdAt'] ?? DateTime.now().toIso8601String(),
+            ),
     );
   }
 
@@ -106,6 +112,7 @@ class TransferModel {
       referenceNumber: referenceNumber,
       cardUsed: cardUsed,
       description: description,
+      createdAt: createdAt,
     );
   }
 
@@ -114,6 +121,7 @@ class TransferModel {
       'health' => TransactionCategory.health,
       'travel' => TransactionCategory.travel,
       'food' => TransactionCategory.food,
+      'services' => TransactionCategory.services,
       _ => TransactionCategory.all,
     };
   }
@@ -123,6 +131,7 @@ class TransferModel {
       TransactionCategory.health => 'health',
       TransactionCategory.travel => 'travel',
       TransactionCategory.food => 'food',
+      TransactionCategory.services => 'services',
       TransactionCategory.all => 'all',
     };
   }

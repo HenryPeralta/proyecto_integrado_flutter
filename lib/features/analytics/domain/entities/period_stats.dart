@@ -1,3 +1,5 @@
+import '../../../home/domain/entities/transaction.dart';
+
 enum StatsPeriod {
   week('Week'),
   month('Month'),
@@ -23,63 +25,122 @@ class PeriodStats {
   double get totalIncome => income.fold(0, (a, b) => a + b);
   double get totalExpenses => expenses.fold(0, (a, b) => a + b);
 
-  static const _week = PeriodStats(
-    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-    income: [120, 90, 150, 100, 140, 110, 90],
-    expenses: [40, 65, 30, 80, 45, 60, 40],
-    categories: {'Food': 120, 'Health': 70, 'Travel': 90, 'Services': 80},
-  );
+  factory PeriodStats.fromTransactions({
+    required Iterable<Transaction> transactions,
+    required StatsPeriod period,
+    DateTime? now,
+  }) {
+    final referenceDate = now ?? DateTime.now();
+    late final DateTime start;
+    late final List<String> labels;
 
-  static const _month = PeriodStats(
-    labels: ['W1', 'W2', 'W3', 'W4'],
-    income: [800, 800, 800, 800],
-    expenses: [380, 320, 410, 340],
-    categories: {'Food': 420, 'Health': 310, 'Travel': 380, 'Services': 340},
-  );
+    switch (period) {
+      case StatsPeriod.week:
+        final today = DateTime(
+          referenceDate.year,
+          referenceDate.month,
+          referenceDate.day,
+        );
+        start = today.subtract(Duration(days: today.weekday - 1));
+        labels = const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      case StatsPeriod.month:
+        start = DateTime(referenceDate.year, referenceDate.month);
+        final daysInMonth = DateTime(
+          referenceDate.year,
+          referenceDate.month + 1,
+          0,
+        ).day;
+        labels = List.generate(
+          (daysInMonth + 6) ~/ 7,
+          (index) => 'W${index + 1}',
+        );
+      case StatsPeriod.year:
+        start = DateTime(referenceDate.year);
+        labels = const [
+          'J',
+          'F',
+          'M',
+          'A',
+          'M',
+          'J',
+          'J',
+          'A',
+          'S',
+          'O',
+          'N',
+          'D',
+        ];
+    }
 
-  static const _year = PeriodStats(
-    labels: ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'],
-    income: [
-      3200,
-      3200,
-      3200,
-      3200,
-      3200,
-      3200,
-      3200,
-      3200,
-      3200,
-      3200,
-      3200,
-      3200,
-    ],
-    expenses: [
-      1400,
-      1500,
-      1450,
-      1600,
-      1350,
-      1500,
-      1450,
-      1550,
-      1400,
-      1500,
-      1350,
-      1350,
-    ],
-    categories: {
-      'Food': 5040,
-      'Health': 3720,
-      'Travel': 4560,
-      'Services': 4080,
-    },
-  );
+    final end = switch (period) {
+      StatsPeriod.week => start.add(const Duration(days: 7)),
+      StatsPeriod.month => DateTime(
+        referenceDate.year,
+        referenceDate.month + 1,
+      ),
+      StatsPeriod.year => DateTime(referenceDate.year + 1),
+    };
+    final income = List<double>.filled(labels.length, 0);
+    final expenses = List<double>.filled(labels.length, 0);
+    final categories = <String, double>{};
 
-  static PeriodStats of(StatsPeriod p) => switch (p) {
-    StatsPeriod.week => _week,
-    StatsPeriod.month => _month,
-    StatsPeriod.year => _year,
-  };
+    for (final transaction in transactions) {
+      final createdAt = transaction.createdAt?.toLocal();
+      if (createdAt == null ||
+          createdAt.isBefore(start) ||
+          !createdAt.isBefore(end)) {
+        continue;
+      }
+
+      final bucket = switch (period) {
+        StatsPeriod.week => DateTime(
+          createdAt.year,
+          createdAt.month,
+          createdAt.day,
+        ).difference(start).inDays,
+        StatsPeriod.month => (createdAt.day - 1) ~/ 7,
+        StatsPeriod.year => createdAt.month - 1,
+      };
+      final amount = transaction.amount.abs();
+
+      if (transaction.type == TransactionType.income) {
+        income[bucket] += amount;
+      } else {
+        expenses[bucket] += amount;
+        if (amount > 0) {
+          final category = _categoryLabel(transaction);
+          categories.update(
+            category,
+            (total) => total + amount,
+            ifAbsent: () => amount,
+          );
+        }
+      }
+    }
+
+    return PeriodStats(
+      labels: labels,
+      income: income,
+      expenses: expenses,
+      categories: categories,
+    );
+  }
+
+  static String _categoryLabel(Transaction transaction) {
+    if (transaction.category == TransactionCategory.services ||
+        (transaction.description?.toLowerCase().contains('pago simulado a ') ??
+            false)) {
+      return 'Services';
+    }
+
+    return switch (transaction.category) {
+      TransactionCategory.food => 'Food',
+      TransactionCategory.health => 'Health',
+      TransactionCategory.travel => 'Travel',
+      TransactionCategory.services => 'Services',
+      TransactionCategory.all => 'Other',
+    };
+  }
 }
 
 String formatMoney(double v) {

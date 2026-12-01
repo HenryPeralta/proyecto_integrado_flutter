@@ -86,10 +86,10 @@ class MovementModel {
       createdAt: map['createdAt'] is DateTime
           ? map['createdAt']
           : map['createdAt'] is Timestamp
-              ? (map['createdAt'] as Timestamp).toDate()
-              : DateTime.parse(
-                  map['createdAt'] ?? DateTime.now().toIso8601String(),
-                ),
+          ? (map['createdAt'] as Timestamp).toDate()
+          : DateTime.parse(
+              map['createdAt'] ?? DateTime.now().toIso8601String(),
+            ),
     );
   }
 
@@ -105,6 +105,7 @@ class MovementModel {
       referenceNumber: referenceNumber,
       cardUsed: cardUsed,
       description: description,
+      createdAt: createdAt,
     );
   }
 
@@ -113,6 +114,7 @@ class MovementModel {
       'health' => TransactionCategory.health,
       'travel' => TransactionCategory.travel,
       'food' => TransactionCategory.food,
+      'services' => TransactionCategory.services,
       _ => TransactionCategory.all,
     };
   }

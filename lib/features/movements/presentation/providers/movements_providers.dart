@@ -17,3 +17,16 @@ final transactionsProvider = StreamProvider<List<Transaction>>((ref) {
     (models) => models.map<Transaction>((m) => m.toEntity()).toList(),
   );
 });
+
+final analyticsTransactionsProvider = StreamProvider<List<Transaction>>((ref) {
+  final user = ref.watch(authProvider).user;
+  if (user == null) return Stream.value(const <Transaction>[]);
+
+  final dataSource = FirestoreMovementDataSource(
+    FirebaseFirestore.instance,
+    user.uid,
+  );
+  return dataSource
+      .watchMovements(limit: null)
+      .map((models) => models.map((model) => model.toEntity()).toList());
+});

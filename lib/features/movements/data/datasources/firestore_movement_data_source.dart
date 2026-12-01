@@ -39,12 +39,14 @@ class FirestoreMovementDataSource {
   }
 
   /// Escuchar movimientos en tiempo real
-  Stream<List<MovementModel>> watchMovements() {
+  Stream<List<MovementModel>> watchMovements({int? limit = 100}) {
     print('Starting to watch movements for user: $_userId');
 
-    return _movementsRef.limit(100).snapshots().map<List<MovementModel>>((
-      snapshot,
-    ) {
+    final snapshots = limit == null
+        ? _movementsRef.snapshots()
+        : _movementsRef.limit(limit).snapshots();
+
+    return snapshots.map<List<MovementModel>>((snapshot) {
       print('Received snapshot with ${snapshot.docs.length} docs');
       final models = snapshot.docs
           .map((doc) {

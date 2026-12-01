@@ -16,6 +16,7 @@ class TransactionCard extends StatelessWidget {
       TransactionCategory.health => LucideIcons.heart,
       TransactionCategory.travel => LucideIcons.flag,
       TransactionCategory.food => LucideIcons.coffee,
+      TransactionCategory.services => LucideIcons.receipt,
       TransactionCategory.all => LucideIcons.wallet,
     };
   }
@@ -28,6 +29,7 @@ class TransactionCard extends StatelessWidget {
       TransactionCategory.health => const Color(0xFFE74C3C),
       TransactionCategory.travel => const Color(0xFF3498DB),
       TransactionCategory.food => const Color(0xFFF39C12),
+      TransactionCategory.services => AppColors.orange,
       TransactionCategory.all => AppColors.orange,
     };
   }
@@ -37,7 +39,7 @@ class TransactionCard extends StatelessWidget {
     final amount = transaction.amount.abs();
     final sign = transaction.type == TransactionType.expense ? '-' : '+';
     final amountColor = transaction.type == TransactionType.expense
-        ? AppColors.textPrimary
+        ? const Color(0xFFE74C3C)
         : const Color(0xFF4CAF50);
 
     return GestureDetector(

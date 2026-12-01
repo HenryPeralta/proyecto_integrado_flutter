@@ -10,7 +10,8 @@ class ComparisonChart extends StatelessWidget {
   const ComparisonChart({super.key, required this.stats});
 
   static const _chartHeight = 150.0;
-  static const _incomeColor = Color(0xFFB9ADA3);
+  static const _incomeColor = Color(0xFF4CAF50);
+  static const _expenseColor = Color(0xFFE74C3C);
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +42,7 @@ class ComparisonChart extends StatelessWidget {
                 const Spacer(),
                 _legend(_incomeColor, 'Income'),
                 const SizedBox(width: 12),
-                _legend(AppColors.orange, 'Expenses'),
+                _legend(_expenseColor, 'Expenses'),
               ],
             ),
             const SizedBox(height: 22),
@@ -59,21 +60,15 @@ class ComparisonChart extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             _bar(
-                              stats.income[i] / maxValue,
+                              maxValue == 0 ? 0 : stats.income[i] / maxValue,
                               barWidth,
                               const BoxDecoration(color: _incomeColor),
                             ),
                             const SizedBox(width: 3),
                             _bar(
-                              stats.expenses[i] / maxValue,
+                              maxValue == 0 ? 0 : stats.expenses[i] / maxValue,
                               barWidth,
-                              const BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [AppColors.amber, AppColors.orange],
-                                ),
-                              ),
+                              const BoxDecoration(color: _expenseColor),
                             ),
                           ],
                         ),

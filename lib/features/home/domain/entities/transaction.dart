@@ -1,4 +1,4 @@
-enum TransactionCategory { all, health, travel, food }
+enum TransactionCategory { all, health, travel, food, services }
 
 enum TransactionType { expense, income }
 
@@ -13,6 +13,7 @@ class Transaction {
   final String? referenceNumber;
   final String? cardUsed;
   final String? description;
+  final DateTime? createdAt;
 
   const Transaction({
     required this.id,
@@ -25,5 +26,6 @@ class Transaction {
     this.referenceNumber,
     this.cardUsed,
     this.description,
+    this.createdAt,
   });
 }

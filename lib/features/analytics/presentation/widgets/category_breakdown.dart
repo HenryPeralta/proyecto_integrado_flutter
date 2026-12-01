@@ -19,6 +19,22 @@ class CategoryBreakdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (categories.isEmpty) {
+      return const NeumorphicContainer(
+        radius: 22,
+        shrink: true,
+        child: Padding(
+          padding: EdgeInsets.all(18),
+          child: Center(
+            child: Text(
+              'No expenses in this period',
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+          ),
+        ),
+      );
+    }
+
     final max = categories.values.reduce((a, b) => a > b ? a : b);
     return Column(
       children: [

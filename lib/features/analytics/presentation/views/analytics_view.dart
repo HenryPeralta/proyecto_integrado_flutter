@@ -1,98 +1,146 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../home/domain/entities/transaction.dart';
 import '../../../home/presentation/widgets/neumorphic_container.dart';
+import '../../../movements/presentation/providers/movements_providers.dart';
 import '../../domain/entities/period_stats.dart';
 import '../widgets/category_breakdown.dart';
 import '../widgets/comparison_chart.dart';
 import '../widgets/summary_cards.dart';
 
-class AnalyticsView extends StatefulWidget {
+class AnalyticsView extends ConsumerStatefulWidget {
   const AnalyticsView({super.key});
 
   @override
-  State<AnalyticsView> createState() => _AnalyticsViewState();
+  ConsumerState<AnalyticsView> createState() => _AnalyticsViewState();
 }
 
-class _AnalyticsViewState extends State<AnalyticsView> {
-  static const _cards = ['Card **** 3456', 'Card **** 8821'];
-
+class _AnalyticsViewState extends ConsumerState<AnalyticsView> {
+  static const _allCards = 'all';
   StatsPeriod _period = StatsPeriod.month;
-  String _card = _cards.first;
+  String _card = _allCards;
 
   @override
   Widget build(BuildContext context) {
-    final stats = PeriodStats.of(_period);
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  GestureDetector(
-                    onTap: () => Navigator.of(context).maybePop(),
-                    child: const NeumorphicContainer(
-                      width: 44,
-                      height: 44,
-                      circle: true,
-                      shadows: AppShadows.soft,
-                      child: Icon(
-                        LucideIcons.arrowLeft,
-                        size: 20,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
+        child: ref
+            .watch(analyticsTransactionsProvider)
+            .when(
+              data: _buildAnalytics,
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, _) => Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    'Unable to load analytics: $error',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppColors.textSecondary),
                   ),
-                  const Expanded(
-                    child: Center(
-                      child: Text(
-                        'Analytics',
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 44),
-                ],
-              ),
-              const SizedBox(height: 18),
-              Center(child: _cardSelector()),
-              const SizedBox(height: 22),
-              _PeriodTabs(
-                selected: _period,
-                onChanged: (p) => setState(() => _period = p),
-              ),
-              const SizedBox(height: 22),
-              SummaryCards(stats: stats),
-              const SizedBox(height: 22),
-              ComparisonChart(stats: stats),
-              const SizedBox(height: 26),
-              const Text(
-                'Spending by Category',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
                 ),
               ),
-              const SizedBox(height: 16),
-              CategoryBreakdown(categories: stats.categories),
-            ],
-          ),
-        ),
+            ),
       ),
     );
   }
 
-  Widget _cardSelector() {
+  Widget _buildAnalytics(List<Transaction> transactions) {
+    final cards =
+        transactions
+            .map((transaction) => _lastFour(transaction.cardUsed))
+            .whereType<String>()
+            .toSet()
+            .toList()
+          ..sort();
+    final selectedCard = _card == _allCards || !cards.contains(_card)
+        ? _allCards
+        : _card;
+    final filteredTransactions = selectedCard == _allCards
+        ? transactions
+        : transactions
+              .where(
+                (transaction) =>
+                    _lastFour(transaction.cardUsed) == selectedCard,
+              )
+              .toList();
+    final stats = PeriodStats.fromTransactions(
+      transactions: filteredTransactions,
+      period: _period,
+    );
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              GestureDetector(
+                onTap: () => Navigator.of(context).maybePop(),
+                child: const NeumorphicContainer(
+                  width: 44,
+                  height: 44,
+                  circle: true,
+                  shadows: AppShadows.soft,
+                  child: Icon(
+                    LucideIcons.arrowLeft,
+                    size: 20,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+              const Expanded(
+                child: Center(
+                  child: Text(
+                    'Analytics',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 44),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Center(child: _cardSelector(cards, selectedCard)),
+          const SizedBox(height: 22),
+          _PeriodTabs(
+            selected: _period,
+            onChanged: (p) => setState(() => _period = p),
+          ),
+          const SizedBox(height: 22),
+          SummaryCards(stats: stats),
+          const SizedBox(height: 22),
+          ComparisonChart(stats: stats),
+          const SizedBox(height: 26),
+          const Text(
+            'Spending by Category',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 16),
+          CategoryBreakdown(categories: stats.categories),
+        ],
+      ),
+    );
+  }
+
+  String? _lastFour(String? cardUsed) {
+    if (cardUsed == null) return null;
+    return RegExp(r'(\d{4})\D*$').firstMatch(cardUsed.trim())?.group(1);
+  }
+
+  Widget _cardSelector(List<String> cards, String selectedCard) {
     return Container(
       height: 40,
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -103,7 +151,7 @@ class _AnalyticsViewState extends State<AnalyticsView> {
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
-          value: _card,
+          value: selectedCard,
           icon: const Padding(
             padding: EdgeInsets.only(left: 8),
             child: Icon(
@@ -116,9 +164,16 @@ class _AnalyticsViewState extends State<AnalyticsView> {
           borderRadius: BorderRadius.circular(20),
           style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
           items: [
-            for (final c in _cards) DropdownMenuItem(value: c, child: Text(c)),
+            const DropdownMenuItem(value: _allCards, child: Text('All cards')),
+            for (final lastFour in cards)
+              DropdownMenuItem(
+                value: lastFour,
+                child: Text('Card **** $lastFour'),
+              ),
           ],
-          onChanged: (v) => setState(() => _card = v ?? _card),
+          onChanged: (value) {
+            if (value != null) setState(() => _card = value);
+          },
         ),
       ),
     );

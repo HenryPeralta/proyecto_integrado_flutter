@@ -110,6 +110,7 @@ class _TransferCreateViewState extends ConsumerState<TransferCreateView> {
       TransactionCategory.health => 'health',
       TransactionCategory.travel => 'travel',
       TransactionCategory.food => 'food',
+      TransactionCategory.services => 'services',
       TransactionCategory.all => 'all',
     };
   }
