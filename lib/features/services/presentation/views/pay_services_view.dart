@@ -5,6 +5,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../auth/presentation/widgets/neumorphic_text_field.dart';
 import '../../../home/presentation/widgets/neumorphic_container.dart';
+import '../../../products/domain/entities/product_entity.dart';
+import '../../../products/presentation/providers/product_providers.dart';
 import '../../../transfer/data/models/transfer_model.dart';
 import '../../../transfer/presentation/providers/transfer_providers.dart';
 import '../../../transfer/presentation/widgets/transfer_success_dialog.dart';
@@ -23,6 +25,7 @@ class _PayServicesViewState extends ConsumerState<PayServicesView> {
   final _account = TextEditingController();
   ServiceCategory _category = ServiceCategory.electricity;
   String? _provider = ServiceCategory.electricity.providers.first;
+  String? _selectedCardId;
   bool _isPaying = false;
 
   @override
@@ -38,7 +41,7 @@ class _PayServicesViewState extends ConsumerState<PayServicesView> {
     });
   }
 
-  Future<void> _payBill(double amount) async {
+  Future<void> _payBill(double amount, ProductEntity selectedCard) async {
     if (_isPaying) return;
     if (_account.text.trim().isEmpty || _provider == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -64,12 +67,15 @@ class _PayServicesViewState extends ConsumerState<PayServicesView> {
         category: 'services',
         type: 'expense',
         referenceNumber: 'SRV-${now.millisecondsSinceEpoch}',
-        cardUsed: 'Card **** 3456',
+        cardId: selectedCard.id,
+        cardUsed:
+            '${selectedCard.cardholderName ?? 'Card'} •••• ${selectedCard.lastFourDigits ?? '----'}',
         description: 'Pago simulado a $_provider (${_category.label})',
         createdAt: now,
       );
 
       await ref.read(createTransferProvider(transaction).future);
+      ref.invalidate(userProductsProvider);
 
       if (!mounted) return;
       await showTransferSuccessDialog(
@@ -101,6 +107,17 @@ class _PayServicesViewState extends ConsumerState<PayServicesView> {
   @override
   Widget build(BuildContext context) {
     final amount = _category.pendingBalance;
+    final productsAsync = ref.watch(userProductsProvider);
+    final cards =
+        productsAsync.valueOrNull
+            ?.where(
+              (product) =>
+                  product.type != ProductType.insurance &&
+                  product.status.toLowerCase() == 'active',
+            )
+            .toList() ??
+        const <ProductEntity>[];
+    final selectedCard = _getSelectedCard(cards);
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -154,6 +171,21 @@ class _PayServicesViewState extends ConsumerState<PayServicesView> {
                 onChanged: (v) => setState(() => _provider = v),
               ),
               const SizedBox(height: 20),
+              if (productsAsync.isLoading)
+                const LinearProgressIndicator(color: AppColors.orange),
+              if (productsAsync.hasError)
+                Text(
+                  'No se pudieron cargar las tarjetas: ${productsAsync.error}',
+                  style: const TextStyle(color: AppColors.textSecondary),
+                ),
+              if (cards.isEmpty && !productsAsync.isLoading)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    'No hay tarjetas activas para realizar el pago.',
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                ),
               NeumorphicTextField(
                 hint: 'Contract / Account Number',
                 icon: LucideIcons.fileText,
@@ -164,11 +196,16 @@ class _PayServicesViewState extends ConsumerState<PayServicesView> {
               BillSummaryCard(
                 service: _category.label,
                 amount: amount,
-                cardLastDigits: '3456',
+                cards: cards,
+                selectedCard: selectedCard,
+                onCardChanged: (cardId) =>
+                    setState(() => _selectedCardId = cardId),
               ),
               const SizedBox(height: 28),
               GestureDetector(
-                onTap: _isPaying ? null : () => _payBill(amount),
+                onTap: _isPaying || selectedCard == null
+                    ? null
+                    : () => _payBill(amount, selectedCard),
                 child: Container(
                   height: 56,
                   alignment: Alignment.center,
@@ -204,5 +241,12 @@ class _PayServicesViewState extends ConsumerState<PayServicesView> {
         ),
       ),
     );
+  }
+
+  ProductEntity? _getSelectedCard(List<ProductEntity> cards) {
+    for (final card in cards) {
+      if (card.id == _selectedCardId) return card;
+    }
+    return cards.isEmpty ? null : cards.first;
   }
 }

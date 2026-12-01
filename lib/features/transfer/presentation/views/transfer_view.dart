@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../home/domain/entities/bank_card.dart';
 import '../../../home/presentation/widgets/card_widget.dart';
+import '../../../products/domain/entities/product_entity.dart';
 import '../../../products/presentation/providers/product_providers.dart';
 import '../../data/models/transfer_model.dart';
 import '../providers/transfer_providers.dart';
@@ -64,14 +65,21 @@ class _TransferViewState extends ConsumerState<TransferView> {
       return;
     }
 
+    final products = _availableCards(
+      ref.read(userProductsProvider).valueOrNull ?? const [],
+    );
+    if (products.isEmpty || _selectedCardIndex >= products.length) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Selecciona una tarjeta activa')),
+      );
+      return;
+    }
+
+    final sourceCard = products[_selectedCardIndex];
     setState(() => _isSubmitting = true);
 
     try {
       final now = DateTime.now();
-      final products = ref.read(userProductsProvider).valueOrNull ?? [];
-      final sourceCard = _selectedCardIndex < products.length
-          ? products[_selectedCardIndex]
-          : null;
       final description = [
         'Banco: $_selectedBank',
         'Tipo de cuenta: $_accountType',
@@ -88,14 +96,15 @@ class _TransferViewState extends ConsumerState<TransferView> {
         category: 'all',
         type: 'expense',
         referenceNumber: 'TRF-${now.millisecondsSinceEpoch}',
-        cardUsed: sourceCard == null
-            ? null
-            : '${sourceCard.cardholderName ?? 'Card'} •••• ${sourceCard.lastFourDigits ?? '0000'}',
+        cardId: sourceCard.id,
+        cardUsed:
+            '${sourceCard.cardholderName ?? 'Card'} •••• ${sourceCard.lastFourDigits ?? '0000'}',
         description: description,
         createdAt: now,
       );
 
       await ref.read(createTransferProvider(transfer).future);
+      ref.invalidate(userProductsProvider);
 
       if (!mounted) return;
       await showDialog<void>(
@@ -137,7 +146,18 @@ class _TransferViewState extends ConsumerState<TransferView> {
       );
       return false;
     }
+
     return true;
+  }
+
+  List<ProductEntity> _availableCards(List<ProductEntity> products) {
+    return products
+        .where(
+          (product) =>
+              product.type != ProductType.insurance &&
+              product.status.toLowerCase() == 'active',
+        )
+        .toList();
   }
 
   @override
@@ -210,45 +230,48 @@ class _TransferViewState extends ConsumerState<TransferView> {
               ref
                   .watch(userProductsProvider)
                   .when(
-                    data: (products) => SizedBox(
-                      height: 208,
-                      child: products.isEmpty
-                          ? Center(
-                              child: Text(
-                                'No cards available',
-                                style: TextStyle(
-                                  color: AppColors.textSecondary,
+                    data: (products) {
+                      final cards = _availableCards(products);
+                      return SizedBox(
+                        height: 208,
+                        child: cards.isEmpty
+                            ? Center(
+                                child: Text(
+                                  'No cards available',
+                                  style: TextStyle(
+                                    color: AppColors.textSecondary,
+                                  ),
                                 ),
-                              ),
-                            )
-                          : PageView.builder(
-                              controller: _cardPageController,
-                              onPageChanged: (index) =>
-                                  setState(() => _selectedCardIndex = index),
-                              itemCount: products.length,
-                              itemBuilder: (context, index) {
-                                final product = products[index];
-                                return Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    6,
-                                    8,
-                                    6,
-                                    12,
-                                  ),
-                                  child: CardWidget(
-                                    card: BankCard(
-                                      balance: product.balance,
-                                      expiry: product.expiryDate ?? '00/00',
-                                      number:
-                                          '•••• •••• •••• ${product.lastFourDigits ?? '0000'}',
-                                      cardholderName:
-                                          product.cardholderName ?? '',
+                              )
+                            : PageView.builder(
+                                controller: _cardPageController,
+                                onPageChanged: (index) =>
+                                    setState(() => _selectedCardIndex = index),
+                                itemCount: cards.length,
+                                itemBuilder: (context, index) {
+                                  final product = cards[index];
+                                  return Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      6,
+                                      8,
+                                      6,
+                                      12,
                                     ),
-                                  ),
-                                );
-                              },
-                            ),
-                    ),
+                                    child: CardWidget(
+                                      card: BankCard(
+                                        balance: product.balance,
+                                        expiry: product.expiryDate ?? '00/00',
+                                        number:
+                                            '•••• •••• •••• ${product.lastFourDigits ?? '0000'}',
+                                        cardholderName:
+                                            product.cardholderName ?? '',
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                      );
+                    },
                     loading: () => SizedBox(
                       height: 208,
                       child: const Center(child: CircularProgressIndicator()),

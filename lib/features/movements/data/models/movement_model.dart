@@ -12,6 +12,7 @@ class MovementModel {
   final String category;
   final String type;
   final String? referenceNumber;
+  final String? cardId;
   final String? cardUsed;
   final String? description;
   final DateTime createdAt;
@@ -26,6 +27,7 @@ class MovementModel {
     required this.category,
     required this.type,
     this.referenceNumber,
+    this.cardId,
     this.cardUsed,
     this.description,
     required this.createdAt,
@@ -42,6 +44,7 @@ class MovementModel {
       'category': category,
       'type': type,
       'referenceNumber': referenceNumber,
+      'cardId': cardId,
       'cardUsed': cardUsed,
       'description': description,
       'createdAt': createdAt,
@@ -81,6 +84,7 @@ class MovementModel {
       category: map['category'] ?? 'all',
       type: map['type'] ?? 'expense',
       referenceNumber: map['referenceNumber'],
+      cardId: map['cardId'],
       cardUsed: map['cardUsed'],
       description: map['description'],
       createdAt: map['createdAt'] is DateTime
@@ -103,6 +107,7 @@ class MovementModel {
       category: _stringToCategory(category),
       type: type == 'income' ? TransactionType.income : TransactionType.expense,
       referenceNumber: referenceNumber,
+      cardId: cardId,
       cardUsed: cardUsed,
       description: description,
       createdAt: createdAt,

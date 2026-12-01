@@ -3,17 +3,22 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../home/presentation/widgets/neumorphic_container.dart';
+import '../../../products/domain/entities/product_entity.dart';
 
 class BillSummaryCard extends StatelessWidget {
   final String service;
   final double amount;
-  final String cardLastDigits;
+  final List<ProductEntity> cards;
+  final ProductEntity? selectedCard;
+  final ValueChanged<String?> onCardChanged;
 
   const BillSummaryCard({
     super.key,
     required this.service,
     required this.amount,
-    required this.cardLastDigits,
+    required this.cards,
+    required this.selectedCard,
+    required this.onCardChanged,
   });
 
   @override
@@ -68,18 +73,35 @@ class BillSummaryCard extends StatelessWidget {
                     color: AppColors.orange,
                   ),
                   const SizedBox(width: 12),
-                  Text(
-                    'Card **** $cardLastDigits',
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: AppColors.textPrimary,
+                  Expanded(
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        value: selectedCard?.id,
+                        isExpanded: true,
+                        hint: const Text(
+                          'Select a card',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        items: [
+                          for (final card in cards)
+                            DropdownMenuItem(
+                              value: card.id,
+                              child: Text(
+                                'Card **** ${card.lastFourDigits ?? '----'}',
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                        ],
+                        onChanged: cards.isEmpty ? null : onCardChanged,
+                      ),
                     ),
-                  ),
-                  const Spacer(),
-                  const Icon(
-                    LucideIcons.chevronDown,
-                    size: 18,
-                    color: AppColors.textSecondary,
                   ),
                 ],
               ),

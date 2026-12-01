@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+
+import 'firestore_transfer_data_source.dart';
 import '../models/transfer_model.dart';
 
 /// Helper class para crear transferencias en Firebase de manera fácil
@@ -11,15 +13,13 @@ class FirebaseTransferHelper {
 
   String get _currentUserId => _auth.currentUser?.uid ?? '';
 
-  CollectionReference<Map<String, dynamic>> get _transfersRef =>
-      _db.collection('users').doc(_currentUserId).collection('transactions');
-
   /// Crear una transferencia de gasto
   Future<TransferModel> createExpense({
     required String title,
     required double amount,
     required String category,
     required String description,
+    String? cardId,
     String? referenceNumber,
     String? cardUsed,
     String time = '12:00 PM',
@@ -38,6 +38,7 @@ class FirebaseTransferHelper {
       type: 'expense',
       referenceNumber:
           referenceNumber ?? 'EXP-${DateTime.now().millisecondsSinceEpoch}',
+      cardId: cardId,
       cardUsed: cardUsed ?? 'Henry Peralta •••• 3456',
       description: description,
       createdAt: now,
@@ -51,6 +52,7 @@ class FirebaseTransferHelper {
     required String title,
     required double amount,
     required String description,
+    String? cardId,
     String? referenceNumber,
     String? cardUsed,
     String time = '12:00 PM',
@@ -69,6 +71,7 @@ class FirebaseTransferHelper {
       type: 'income',
       referenceNumber:
           referenceNumber ?? 'INC-${DateTime.now().millisecondsSinceEpoch}',
+      cardId: cardId,
       cardUsed: cardUsed ?? 'Henry Peralta •••• 3456',
       description: description,
       createdAt: now,
@@ -82,6 +85,7 @@ class FirebaseTransferHelper {
     required String title,
     required double amount,
     required String description,
+    String? cardId,
     String? referenceNumber,
     String? cardUsed,
     String time = '12:00 PM',
@@ -100,6 +104,7 @@ class FirebaseTransferHelper {
       type: 'expense',
       referenceNumber:
           referenceNumber ?? 'TRF-${DateTime.now().millisecondsSinceEpoch}',
+      cardId: cardId,
       cardUsed: cardUsed ?? 'Henry Peralta •••• 3456',
       description: description,
       createdAt: now,
@@ -109,30 +114,8 @@ class FirebaseTransferHelper {
   }
 
   /// Guardar transferencia en Firestore
-  Future<TransferModel> _saveTransfer(TransferModel transfer) async {
-    try {
-      final docRef = _transfersRef.doc();
-      final transferWithId = TransferModel(
-        id: docRef.id,
-        userId: transfer.userId,
-        title: transfer.title,
-        date: transfer.date,
-        time: transfer.time,
-        amount: transfer.amount,
-        category: transfer.category,
-        type: transfer.type,
-        referenceNumber: transfer.referenceNumber,
-        cardUsed: transfer.cardUsed,
-        description: transfer.description,
-        createdAt: transfer.createdAt,
-      );
-
-      await docRef.set(transferWithId.toMap());
-      return transferWithId;
-    } catch (e) {
-      rethrow;
-    }
-  }
+  Future<TransferModel> _saveTransfer(TransferModel transfer) =>
+      FirestoreTransferDataSource(_db, _auth).createTransfer(transfer);
 
   /// Formatear fecha
   String _formatDate(DateTime date) {

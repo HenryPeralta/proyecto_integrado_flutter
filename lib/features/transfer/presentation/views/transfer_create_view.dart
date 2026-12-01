@@ -4,6 +4,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../home/domain/entities/transaction.dart';
+import '../../../products/domain/entities/product_entity.dart';
+import '../../../products/presentation/providers/product_providers.dart';
 import '../../data/models/transfer_model.dart';
 import '../providers/transfer_providers.dart';
 
@@ -21,6 +23,7 @@ class _TransferCreateViewState extends ConsumerState<TransferCreateView> {
 
   TransactionType _selectedType = TransactionType.expense;
   TransactionCategory _selectedCategory = TransactionCategory.all;
+  String? _selectedCardId;
   bool _isLoading = false;
 
   @override
@@ -51,6 +54,16 @@ class _TransferCreateViewState extends ConsumerState<TransferCreateView> {
 
     try {
       final amount = double.parse(_amountController.text);
+      if (!amount.isFinite || amount <= 0) {
+        throw StateError('El monto debe ser mayor que cero.');
+      }
+      final cards = _availableCards(
+        await ref.read(userProductsProvider.future),
+      );
+      final selectedCard = _getSelectedCard(cards);
+      if (selectedCard == null) {
+        throw StateError('Selecciona una tarjeta activa.');
+      }
       final now = DateTime.now();
 
       final transactionModel = TransferModel(
@@ -63,12 +76,15 @@ class _TransferCreateViewState extends ConsumerState<TransferCreateView> {
         category: _categoryToString(_selectedCategory),
         type: _selectedType == TransactionType.income ? 'income' : 'expense',
         referenceNumber: 'REF-${now.millisecondsSinceEpoch}',
-        cardUsed: 'Henry Peralta •••• 3456',
+        cardId: selectedCard.id,
+        cardUsed:
+            '${selectedCard.cardholderName ?? 'Card'} •••• ${selectedCard.lastFourDigits ?? '----'}',
         description: _descriptionController.text,
         createdAt: now,
       );
 
       await ref.read(createTransferProvider(transactionModel).future);
+      ref.invalidate(userProductsProvider);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -117,6 +133,18 @@ class _TransferCreateViewState extends ConsumerState<TransferCreateView> {
 
   @override
   Widget build(BuildContext context) {
+    final productsAsync = ref.watch(userProductsProvider);
+    final cards =
+        productsAsync.valueOrNull
+            ?.where(
+              (product) =>
+                  product.type != ProductType.insurance &&
+                  product.status.toLowerCase() == 'active',
+            )
+            .toList() ??
+        const <ProductEntity>[];
+    final selectedCard = _getSelectedCard(cards);
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -177,6 +205,49 @@ class _TransferCreateViewState extends ConsumerState<TransferCreateView> {
                 ),
               ],
             ),
+            const SizedBox(height: 28),
+
+            const Text(
+              'Tarjeta',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (productsAsync.isLoading)
+              const LinearProgressIndicator(color: AppColors.orange)
+            else if (productsAsync.hasError)
+              Text(
+                'No se pudieron cargar las tarjetas: ${productsAsync.error}',
+                style: const TextStyle(color: AppColors.textSecondary),
+              )
+            else if (cards.isEmpty)
+              const Text(
+                'No hay tarjetas activas disponibles.',
+                style: TextStyle(color: AppColors.textSecondary),
+              )
+            else
+              DropdownButtonFormField<String>(
+                initialValue: selectedCard?.id,
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: AppColors.background,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+                items: [
+                  for (final card in cards)
+                    DropdownMenuItem(
+                      value: card.id,
+                      child: Text('Card **** ${card.lastFourDigits ?? '----'}'),
+                    ),
+                ],
+                onChanged: (cardId) => setState(() => _selectedCardId = cardId),
+              ),
             const SizedBox(height: 28),
 
             // Categoría
@@ -280,7 +351,9 @@ class _TransferCreateViewState extends ConsumerState<TransferCreateView> {
             SizedBox(
               width: double.infinity,
               child: GestureDetector(
-                onTap: _isLoading ? null : _createTransaction,
+                onTap: _isLoading || selectedCard == null
+                    ? null
+                    : _createTransaction,
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   decoration: BoxDecoration(
@@ -325,6 +398,23 @@ class _TransferCreateViewState extends ConsumerState<TransferCreateView> {
         ),
       ),
     );
+  }
+
+  List<ProductEntity> _availableCards(List<ProductEntity> products) {
+    return products
+        .where(
+          (product) =>
+              product.type != ProductType.insurance &&
+              product.status.toLowerCase() == 'active',
+        )
+        .toList();
+  }
+
+  ProductEntity? _getSelectedCard(List<ProductEntity> cards) {
+    for (final card in cards) {
+      if (card.id == _selectedCardId) return card;
+    }
+    return cards.isEmpty ? null : cards.first;
   }
 }
 

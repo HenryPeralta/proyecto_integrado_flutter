@@ -11,6 +11,7 @@ class Transaction {
   final TransactionCategory category;
   final TransactionType type;
   final String? referenceNumber;
+  final String? cardId;
   final String? cardUsed;
   final String? description;
   final DateTime? createdAt;
@@ -24,6 +25,7 @@ class Transaction {
     required this.category,
     required this.type,
     this.referenceNumber,
+    this.cardId,
     this.cardUsed,
     this.description,
     this.createdAt,
