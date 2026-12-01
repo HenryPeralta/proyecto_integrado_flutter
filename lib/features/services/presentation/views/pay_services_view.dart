@@ -1,25 +1,29 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../auth/presentation/widgets/neumorphic_text_field.dart';
 import '../../../home/presentation/widgets/neumorphic_container.dart';
+import '../../../transfer/data/models/transfer_model.dart';
+import '../../../transfer/presentation/providers/transfer_providers.dart';
 import '../../../transfer/presentation/widgets/transfer_success_dialog.dart';
 import '../widgets/bill_summary_card.dart';
 import '../widgets/provider_dropdown.dart';
 import '../widgets/service_categories.dart';
 
-class PayServicesView extends StatefulWidget {
+class PayServicesView extends ConsumerStatefulWidget {
   const PayServicesView({super.key});
 
   @override
-  State<PayServicesView> createState() => _PayServicesViewState();
+  ConsumerState<PayServicesView> createState() => _PayServicesViewState();
 }
 
-class _PayServicesViewState extends State<PayServicesView> {
+class _PayServicesViewState extends ConsumerState<PayServicesView> {
   final _account = TextEditingController();
   ServiceCategory _category = ServiceCategory.electricity;
   String? _provider = ServiceCategory.electricity.providers.first;
+  bool _isPaying = false;
 
   @override
   void dispose() {
@@ -32,6 +36,60 @@ class _PayServicesViewState extends State<PayServicesView> {
       _category = c;
       _provider = c.providers.first;
     });
+  }
+
+  Future<void> _payBill(double amount) async {
+    if (_isPaying) return;
+    if (_account.text.trim().isEmpty || _provider == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Ingresa el número de cuenta del servicio'),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isPaying = true);
+
+    try {
+      final now = DateTime.now();
+      final transaction = TransferModel(
+        id: '',
+        userId: '',
+        title: '${_category.label} - $_provider',
+        date: 'Today',
+        time:
+            '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}',
+        amount: amount,
+        category: 'all',
+        type: 'expense',
+        referenceNumber: 'SRV-${now.millisecondsSinceEpoch}',
+        cardUsed: 'Card **** 3456',
+        description: 'Pago simulado a $_provider (${_category.label})',
+        createdAt: now,
+      );
+
+      await ref.read(createTransferProvider(transaction).future);
+
+      if (!mounted) return;
+      await showTransferSuccessDialog(
+        context,
+        title: 'Pago registrado',
+        subtitle:
+            'El pago simulado de ${_category.label} se guardó y aparecerá en tus movimientos.',
+        gradientButton: true,
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('No se pudo registrar el pago: $error')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isPaying = false);
+      }
+    }
   }
 
   static const _label = TextStyle(
@@ -110,10 +168,7 @@ class _PayServicesViewState extends State<PayServicesView> {
               ),
               const SizedBox(height: 28),
               GestureDetector(
-                onTap: () => showTransferSuccessDialog(
-                  context,
-                  title: 'Payment Successful!',
-                ),
+                onTap: _isPaying ? null : () => _payBill(amount),
                 child: Container(
                   height: 56,
                   alignment: Alignment.center,
@@ -132,14 +187,16 @@ class _PayServicesViewState extends State<PayServicesView> {
                       ),
                     ],
                   ),
-                  child: Text(
-                    'Pay Bill \$ ${amount.toStringAsFixed(2)}',
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
-                  ),
+                  child: _isPaying
+                      ? const CircularProgressIndicator(color: Colors.white)
+                      : Text(
+                          'Pay Bill \$ ${amount.toStringAsFixed(2)}',
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
                 ),
               ),
             ],
