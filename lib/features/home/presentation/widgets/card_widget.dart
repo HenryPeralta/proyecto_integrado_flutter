@@ -18,9 +18,17 @@ class CardWidget extends StatelessWidget {
     return AspectRatio(
       aspectRatio: 1.75,
       child: NeumorphicContainer(
-        radius: 28,
+        radius: 32,
+        shadows: const [
+          BoxShadow(
+            color: Color(0x1A4A3B32),
+            offset: Offset(0, 8),
+            blurRadius: 18,
+            spreadRadius: -2,
+          ),
+        ],
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(32),
           child: Stack(
             children: [
               Positioned(

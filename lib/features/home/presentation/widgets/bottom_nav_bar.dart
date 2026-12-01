@@ -5,6 +5,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../analytics/presentation/views/analytics_view.dart';
 import '../../../products/presentation/views/request_card_view.dart';
 import '../../../services/presentation/views/pay_services_view.dart';
+import '../../../movements/presentation/views/movements_view.dart';
 import '../../../transfer/presentation/views/transfer_view.dart';
 
 class BottomNavBar extends StatelessWidget {
@@ -19,7 +20,6 @@ class BottomNavBar extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Icon(LucideIcons.house, size: 22, color: icon),
           GestureDetector(
             onTap: () => Navigator.of(
               context,
@@ -29,7 +29,13 @@ class BottomNavBar extends StatelessWidget {
           GestureDetector(
             onTap: () => Navigator.of(
               context,
-            ).push(MaterialPageRoute(builder: (_) => const TransferView())),
+            ).push(MaterialPageRoute(builder: (_) => const PayServicesView())),
+            child: const Icon(LucideIcons.receipt, size: 22, color: icon),
+          ),
+          GestureDetector(
+            onTap: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const MovementsView())),
             child: Container(
               width: 56,
               height: 56,
@@ -49,7 +55,7 @@ class BottomNavBar extends StatelessWidget {
                 ],
               ),
               child: const Icon(
-                LucideIcons.arrowLeftRight,
+                LucideIcons.history,
                 size: 22,
                 color: Colors.white,
               ),
@@ -58,8 +64,12 @@ class BottomNavBar extends StatelessWidget {
           GestureDetector(
             onTap: () => Navigator.of(
               context,
-            ).push(MaterialPageRoute(builder: (_) => const PayServicesView())),
-            child: const Icon(LucideIcons.receipt, size: 22, color: icon),
+            ).push(MaterialPageRoute(builder: (_) => const TransferView())),
+            child: const Icon(
+              LucideIcons.arrowLeftRight,
+              size: 22,
+              color: icon,
+            ),
           ),
           GestureDetector(
             onTap: () => Navigator.of(

@@ -5,11 +5,13 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../auth/presentation/views/login_view.dart';
+import '../../../movements/presentation/providers/movements_providers.dart';
+import '../../../movements/presentation/views/movements_view.dart';
 import '../providers/home_providers.dart';
 import '../widgets/bottom_nav_bar.dart';
 import '../widgets/card_widget.dart';
 import '../widgets/popular_operations.dart';
-import '../widgets/transaction_tile.dart';
+import '../widgets/transaction_card.dart';
 
 class HomeView extends ConsumerWidget {
   const HomeView({super.key});
@@ -82,20 +84,68 @@ class HomeView extends ConsumerWidget {
               const SizedBox(height: 18),
               const PopularOperations(),
               const SizedBox(height: 28),
-              const Text('Transactions', style: _sectionStyle),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Recent transactions', style: _sectionStyle),
+                  TextButton(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const MovementsView(),
+                        ),
+                      );
+                    },
+                    child: const Text(
+                      'Ver más',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.orange,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 16),
               transactions.when(
-                data: (list) => Column(
-                  children: [
-                    for (final t in list)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: TransactionTile(transaction: t),
+                data: (allTransactions) {
+                  final recentTransactions = allTransactions.take(3).toList();
+                  if (recentTransactions.isEmpty) {
+                    return const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Text(
+                          'Todavía no tienes transacciones',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
                       ),
-                  ],
+                    );
+                  }
+
+                  return Column(
+                    children: [
+                      for (final transaction in recentTransactions) ...[
+                        TransactionCard(transaction: transaction),
+                        if (transaction != recentTransactions.last)
+                          const SizedBox(height: 12),
+                      ],
+                    ],
+                  );
+                },
+                loading: () => const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(16),
+                    child: CircularProgressIndicator(color: AppColors.orange),
+                  ),
                 ),
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (e, _) => Text('$e'),
+                error: (error, _) => Text(
+                  'No se pudieron cargar las transacciones: $error',
+                  style: const TextStyle(color: AppColors.textSecondary),
+                ),
               ),
             ],
           ),
