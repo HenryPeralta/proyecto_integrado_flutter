@@ -19,9 +19,8 @@ class FirebaseTransferHelper {
     required double amount,
     required String category,
     required String description,
-    String? cardId,
+    required String accountId,
     String? referenceNumber,
-    String? cardUsed,
     String time = '12:00 PM',
   }) async {
     final now = DateTime.now();
@@ -38,8 +37,7 @@ class FirebaseTransferHelper {
       type: 'expense',
       referenceNumber:
           referenceNumber ?? 'EXP-${DateTime.now().millisecondsSinceEpoch}',
-      cardId: cardId,
-      cardUsed: cardUsed ?? 'Henry Peralta •••• 3456',
+      accountId: accountId,
       description: description,
       createdAt: now,
     );
@@ -52,9 +50,8 @@ class FirebaseTransferHelper {
     required String title,
     required double amount,
     required String description,
-    String? cardId,
+    required String accountId,
     String? referenceNumber,
-    String? cardUsed,
     String time = '12:00 PM',
   }) async {
     final now = DateTime.now();
@@ -71,8 +68,7 @@ class FirebaseTransferHelper {
       type: 'income',
       referenceNumber:
           referenceNumber ?? 'INC-${DateTime.now().millisecondsSinceEpoch}',
-      cardId: cardId,
-      cardUsed: cardUsed ?? 'Henry Peralta •••• 3456',
+      accountId: accountId,
       description: description,
       createdAt: now,
     );
@@ -85,9 +81,8 @@ class FirebaseTransferHelper {
     required String title,
     required double amount,
     required String description,
-    String? cardId,
+    required String accountId,
     String? referenceNumber,
-    String? cardUsed,
     String time = '12:00 PM',
   }) async {
     final now = DateTime.now();
@@ -104,8 +99,7 @@ class FirebaseTransferHelper {
       type: 'expense',
       referenceNumber:
           referenceNumber ?? 'TRF-${DateTime.now().millisecondsSinceEpoch}',
-      cardId: cardId,
-      cardUsed: cardUsed ?? 'Henry Peralta •••• 3456',
+      accountId: accountId,
       description: description,
       createdAt: now,
     );

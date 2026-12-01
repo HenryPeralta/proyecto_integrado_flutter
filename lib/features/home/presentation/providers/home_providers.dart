@@ -32,6 +32,7 @@ final mainCardProvider = FutureProvider<BankCard>((ref) async {
       expiry: '',
       number: '',
       cardholderName: '',
+      accountNumber: '',
     );
   }
   final p = products.first;
@@ -40,5 +41,6 @@ final mainCardProvider = FutureProvider<BankCard>((ref) async {
     expiry: p.expiryDate ?? '00/00',
     number: '•••• •••• •••• ${p.lastFourDigits ?? '0000'}',
     cardholderName: p.cardholderName ?? '',
+    accountNumber: p.accountNumber ?? '',
   );
 });

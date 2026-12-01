@@ -23,7 +23,7 @@ class _TransferCreateViewState extends ConsumerState<TransferCreateView> {
 
   TransactionType _selectedType = TransactionType.expense;
   TransactionCategory _selectedCategory = TransactionCategory.all;
-  String? _selectedCardId;
+  String? _selectedAccountId;
   bool _isLoading = false;
 
   @override
@@ -57,12 +57,15 @@ class _TransferCreateViewState extends ConsumerState<TransferCreateView> {
       if (!amount.isFinite || amount <= 0) {
         throw StateError('El monto debe ser mayor que cero.');
       }
-      final cards = _availableCards(
+      final accounts = _availableAccounts(
         await ref.read(userProductsProvider.future),
       );
-      final selectedCard = _getSelectedCard(cards);
-      if (selectedCard == null) {
-        throw StateError('Selecciona una tarjeta activa.');
+      final selectedAccount = _getSelectedAccount(accounts);
+      if (selectedAccount == null) {
+        throw StateError('Selecciona una cuenta activa.');
+      }
+      if (selectedAccount.accountNumber?.trim().isNotEmpty != true) {
+        throw StateError('La cuenta seleccionada no tiene número asignado.');
       }
       final now = DateTime.now();
 
@@ -76,9 +79,8 @@ class _TransferCreateViewState extends ConsumerState<TransferCreateView> {
         category: _categoryToString(_selectedCategory),
         type: _selectedType == TransactionType.income ? 'income' : 'expense',
         referenceNumber: 'REF-${now.millisecondsSinceEpoch}',
-        cardId: selectedCard.id,
-        cardUsed:
-            '${selectedCard.cardholderName ?? 'Card'} •••• ${selectedCard.lastFourDigits ?? '----'}',
+        accountId: selectedAccount.id,
+        accountNumber: selectedAccount.accountNumber,
         description: _descriptionController.text,
         createdAt: now,
       );
@@ -134,7 +136,7 @@ class _TransferCreateViewState extends ConsumerState<TransferCreateView> {
   @override
   Widget build(BuildContext context) {
     final productsAsync = ref.watch(userProductsProvider);
-    final cards =
+    final accounts =
         productsAsync.valueOrNull
             ?.where(
               (product) =>
@@ -143,7 +145,7 @@ class _TransferCreateViewState extends ConsumerState<TransferCreateView> {
             )
             .toList() ??
         const <ProductEntity>[];
-    final selectedCard = _getSelectedCard(cards);
+    final selectedAccount = _getSelectedAccount(accounts);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -208,7 +210,7 @@ class _TransferCreateViewState extends ConsumerState<TransferCreateView> {
             const SizedBox(height: 28),
 
             const Text(
-              'Tarjeta',
+              'Cuenta',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
@@ -220,17 +222,17 @@ class _TransferCreateViewState extends ConsumerState<TransferCreateView> {
               const LinearProgressIndicator(color: AppColors.orange)
             else if (productsAsync.hasError)
               Text(
-                'No se pudieron cargar las tarjetas: ${productsAsync.error}',
+                'No se pudieron cargar las cuentas: ${productsAsync.error}',
                 style: const TextStyle(color: AppColors.textSecondary),
               )
-            else if (cards.isEmpty)
+            else if (accounts.isEmpty)
               const Text(
-                'No hay tarjetas activas disponibles.',
+                'No hay cuentas activas disponibles.',
                 style: TextStyle(color: AppColors.textSecondary),
               )
             else
               DropdownButtonFormField<String>(
-                initialValue: selectedCard?.id,
+                initialValue: selectedAccount?.id,
                 decoration: InputDecoration(
                   filled: true,
                   fillColor: AppColors.background,
@@ -240,13 +242,18 @@ class _TransferCreateViewState extends ConsumerState<TransferCreateView> {
                   ),
                 ),
                 items: [
-                  for (final card in cards)
+                  for (final account in accounts)
                     DropdownMenuItem(
-                      value: card.id,
-                      child: Text('Card **** ${card.lastFourDigits ?? '----'}'),
+                      value: account.id,
+                      child: Text(
+                        account.accountNumber?.isNotEmpty == true
+                            ? 'Cuenta ${account.accountNumber}'
+                            : 'Número de cuenta pendiente',
+                      ),
                     ),
                 ],
-                onChanged: (cardId) => setState(() => _selectedCardId = cardId),
+                onChanged: (accountId) =>
+                    setState(() => _selectedAccountId = accountId),
               ),
             const SizedBox(height: 28),
 
@@ -351,7 +358,7 @@ class _TransferCreateViewState extends ConsumerState<TransferCreateView> {
             SizedBox(
               width: double.infinity,
               child: GestureDetector(
-                onTap: _isLoading || selectedCard == null
+                onTap: _isLoading || selectedAccount == null
                     ? null
                     : _createTransaction,
                 child: Container(
@@ -400,7 +407,7 @@ class _TransferCreateViewState extends ConsumerState<TransferCreateView> {
     );
   }
 
-  List<ProductEntity> _availableCards(List<ProductEntity> products) {
+  List<ProductEntity> _availableAccounts(List<ProductEntity> products) {
     return products
         .where(
           (product) =>
@@ -410,11 +417,11 @@ class _TransferCreateViewState extends ConsumerState<TransferCreateView> {
         .toList();
   }
 
-  ProductEntity? _getSelectedCard(List<ProductEntity> cards) {
-    for (final card in cards) {
-      if (card.id == _selectedCardId) return card;
+  ProductEntity? _getSelectedAccount(List<ProductEntity> accounts) {
+    for (final account in accounts) {
+      if (account.id == _selectedAccountId) return account;
     }
-    return cards.isEmpty ? null : cards.first;
+    return accounts.isEmpty ? null : accounts.first;
   }
 }
 

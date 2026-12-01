@@ -10,6 +10,7 @@ class ProductEntity {
   final ProductType type;
   final String name;
   final double balance;
+  final String? accountNumber;
   final String? lastFourDigits;
   final String? expiryDate;
   final String? cardholderName;
@@ -24,6 +25,7 @@ class ProductEntity {
     required this.type,
     required this.name,
     required this.balance,
+    this.accountNumber,
     this.lastFourDigits,
     this.expiryDate,
     this.cardholderName,

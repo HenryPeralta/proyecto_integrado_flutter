@@ -8,8 +8,8 @@ import '../../../auth/presentation/views/login_view.dart';
 import '../../../movements/presentation/providers/movements_providers.dart';
 import '../../../movements/presentation/views/movements_view.dart';
 import '../providers/home_providers.dart';
+import '../widgets/account_widget.dart';
 import '../widgets/bottom_nav_bar.dart';
-import '../widgets/card_widget.dart';
 import '../widgets/popular_operations.dart';
 import '../widgets/transaction_card.dart';
 
@@ -40,7 +40,7 @@ class HomeView extends ConsumerWidget {
                 alignment: Alignment.center,
                 children: [
                   const Text(
-                    'My cards',
+                    'My account',
                     style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.w500,
@@ -72,7 +72,7 @@ class HomeView extends ConsumerWidget {
               ),
               const SizedBox(height: 20),
               card.when(
-                data: (c) => CardWidget(card: c),
+                data: (c) => AccountWidget(account: c),
                 loading: () => const SizedBox(
                   height: 190,
                   child: Center(child: CircularProgressIndicator()),

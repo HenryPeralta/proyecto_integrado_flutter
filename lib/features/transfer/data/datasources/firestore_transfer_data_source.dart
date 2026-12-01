@@ -35,9 +35,9 @@ class FirestoreTransferDataSource {
       throw StateError('Debes iniciar sesión para guardar una transferencia.');
     }
 
-    final cardId = transfer.cardId;
-    if (cardId == null || cardId.isEmpty) {
-      throw StateError('Selecciona una tarjeta para realizar la operación.');
+    final accountId = transfer.accountId;
+    if (accountId == null || accountId.isEmpty) {
+      throw StateError('Selecciona una cuenta para realizar la operación.');
     }
 
     final type = transfer.type.toLowerCase();
@@ -54,42 +54,35 @@ class FirestoreTransferDataSource {
     }
 
     final docRef = _transfersRef.doc();
-    final cardRef = _db
+    final accountRef = _db
         .collection('users')
         .doc(user.uid)
         .collection('products')
-        .doc(cardId);
-    final transferWithId = TransferModel(
-      id: docRef.id,
-      userId: user.uid,
-      title: transfer.title,
-      date: transfer.date,
-      time: transfer.time,
-      amount: amountInCents / 100,
-      category: transfer.category,
-      type: type,
-      referenceNumber: transfer.referenceNumber,
-      cardId: cardId,
-      cardUsed: transfer.cardUsed,
-      description: transfer.description,
-      createdAt: transfer.createdAt,
-    );
+        .doc(accountId);
 
     return _db.runTransaction<TransferModel>((transaction) async {
-      final cardSnapshot = await transaction.get(cardRef);
-      final cardData = cardSnapshot.data();
-      if (!cardSnapshot.exists || cardData == null) {
-        throw StateError('La tarjeta seleccionada ya no está disponible.');
+      final accountSnapshot = await transaction.get(accountRef);
+      final accountData = accountSnapshot.data();
+      if (!accountSnapshot.exists || accountData == null) {
+        throw StateError('La cuenta seleccionada ya no está disponible.');
       }
 
-      final status = (cardData['status'] as String? ?? 'active').toLowerCase();
+      final status = (accountData['status'] as String? ?? 'active')
+          .toLowerCase();
       if (status != 'active') {
-        throw StateError('La tarjeta seleccionada no está activa.');
+        throw StateError('La cuenta seleccionada no está activa.');
       }
 
-      final balanceValue = cardData['balance'];
+      final accountNumberValue = accountData['accountNumber'];
+      if (accountNumberValue is! String || accountNumberValue.trim().isEmpty) {
+        throw StateError(
+          'La cuenta seleccionada no tiene un número de cuenta configurado.',
+        );
+      }
+
+      final balanceValue = accountData['balance'];
       if (balanceValue is! num) {
-        throw StateError('La tarjeta no tiene un saldo válido.');
+        throw StateError('La cuenta no tiene un saldo válido.');
       }
       final balanceInCents = (balanceValue.toDouble() * 100).round();
 
@@ -103,7 +96,23 @@ class FirestoreTransferDataSource {
       final updatedBalanceInCents = type == 'expense'
           ? balanceInCents - amountInCents
           : balanceInCents + amountInCents;
-      transaction.update(cardRef, {'balance': updatedBalanceInCents / 100});
+      final transferWithId = TransferModel(
+        id: docRef.id,
+        userId: user.uid,
+        title: transfer.title,
+        date: transfer.date,
+        time: transfer.time,
+        amount: amountInCents / 100,
+        category: transfer.category,
+        type: type,
+        referenceNumber: transfer.referenceNumber,
+        accountId: accountId,
+        accountNumber: accountNumberValue.trim(),
+        description: transfer.description,
+        createdAt: transfer.createdAt,
+      );
+
+      transaction.update(accountRef, {'balance': updatedBalanceInCents / 100});
       transaction.set(docRef, transferWithId.toMap());
 
       return transferWithId;
@@ -136,20 +145,22 @@ class FirestoreTransferDataSource {
         );
       }
 
-      final cardId = transferData['cardId'] as String?;
-      if (cardId != null && cardId.isNotEmpty) {
-        final cardRef = _db
+      final accountId =
+          transferData['accountId'] as String? ??
+          transferData['cardId'] as String?;
+      if (accountId != null && accountId.isNotEmpty) {
+        final accountRef = _db
             .collection('users')
             .doc(_currentUserId)
             .collection('products')
-            .doc(cardId);
-        final cardSnapshot = await transaction.get(cardRef);
-        final cardData = cardSnapshot.data();
-        if (!cardSnapshot.exists || cardData == null) {
-          throw StateError('No se encontró la tarjeta asociada al movimiento.');
+            .doc(accountId);
+        final accountSnapshot = await transaction.get(accountRef);
+        final accountData = accountSnapshot.data();
+        if (!accountSnapshot.exists || accountData == null) {
+          throw StateError('No se encontró la cuenta asociada al movimiento.');
         }
 
-        final balanceValue = cardData['balance'];
+        final balanceValue = accountData['balance'];
         final amountValue = transferData['amount'];
         if (balanceValue is! num || amountValue is! num) {
           throw StateError('El saldo o el monto del movimiento no es válido.');
@@ -169,7 +180,9 @@ class FirestoreTransferDataSource {
           );
         }
 
-        transaction.update(cardRef, {'balance': updatedBalanceInCents / 100});
+        transaction.update(accountRef, {
+          'balance': updatedBalanceInCents / 100,
+        });
       }
 
       transaction.delete(transferRef);

@@ -12,6 +12,8 @@ class TransferModel {
   final String category;
   final String type; // 'income' o 'expense'
   final String? referenceNumber;
+  final String? accountId;
+  final String? accountNumber;
   final String? cardId;
   final String? cardUsed;
   final String? description;
@@ -27,6 +29,8 @@ class TransferModel {
     required this.category,
     required this.type,
     this.referenceNumber,
+    this.accountId,
+    this.accountNumber,
     this.cardId,
     this.cardUsed,
     this.description,
@@ -34,7 +38,7 @@ class TransferModel {
   });
 
   Map<String, dynamic> toMap() {
-    return {
+    final map = <String, dynamic>{
       'id': id,
       'userId': userId,
       'title': title,
@@ -44,11 +48,14 @@ class TransferModel {
       'category': category,
       'type': type,
       'referenceNumber': referenceNumber,
-      'cardId': cardId,
-      'cardUsed': cardUsed,
+      'accountId': accountId,
+      'accountNumber': accountNumber,
       'description': description,
       'createdAt': createdAt,
     };
+    if (cardId != null) map['cardId'] = cardId;
+    if (cardUsed != null) map['cardUsed'] = cardUsed;
+    return map;
   }
 
   factory TransferModel.fromMap(Map<String, dynamic> map) {
@@ -91,6 +98,8 @@ class TransferModel {
       category: map['category'] ?? 'all',
       type: map['type'] ?? 'expense',
       referenceNumber: map['referenceNumber'],
+      accountId: map['accountId'],
+      accountNumber: map['accountNumber'],
       cardId: map['cardId'],
       cardUsed: map['cardUsed'],
       description: map['description'],
@@ -114,6 +123,8 @@ class TransferModel {
       category: _stringToCategory(category),
       type: type == 'income' ? TransactionType.income : TransactionType.expense,
       referenceNumber: referenceNumber,
+      accountId: accountId,
+      accountNumber: accountNumber,
       cardId: cardId,
       cardUsed: cardUsed,
       description: description,

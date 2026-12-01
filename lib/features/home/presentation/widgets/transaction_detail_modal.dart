@@ -117,9 +117,16 @@ class TransactionDetailModal extends StatelessWidget {
                 value: transaction.referenceNumber!,
               ),
             if (transaction.referenceNumber != null) const SizedBox(height: 12),
-            if (transaction.cardUsed != null)
+            if (transaction.accountNumber?.isNotEmpty == true)
+              _DetailRow(
+                label: 'Cuenta de origen',
+                value: transaction.accountNumber!,
+              )
+            else if (transaction.cardUsed != null)
               _DetailRow(label: 'Tarjeta Usada', value: transaction.cardUsed!),
-            if (transaction.cardUsed != null) const SizedBox(height: 12),
+            if (transaction.accountNumber?.isNotEmpty == true ||
+                transaction.cardUsed != null)
+              const SizedBox(height: 12),
             if (transaction.description != null)
               _DetailRow(label: 'Descripción', value: transaction.description!),
             if (transaction.description != null) const SizedBox(height: 28),

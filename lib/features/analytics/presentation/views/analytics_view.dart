@@ -19,9 +19,9 @@ class AnalyticsView extends ConsumerStatefulWidget {
 }
 
 class _AnalyticsViewState extends ConsumerState<AnalyticsView> {
-  static const _allCards = 'all';
+  static const _allAccounts = 'all';
   StatsPeriod _period = StatsPeriod.month;
-  String _card = _allCards;
+  String _account = _allAccounts;
 
   @override
   Widget build(BuildContext context) {
@@ -49,22 +49,24 @@ class _AnalyticsViewState extends ConsumerState<AnalyticsView> {
   }
 
   Widget _buildAnalytics(List<Transaction> transactions) {
-    final cards =
+    final accountNumbers =
         transactions
-            .map((transaction) => _lastFour(transaction.cardUsed))
+            .map((transaction) => transaction.accountNumber?.trim())
+            .where((accountNumber) => accountNumber?.isNotEmpty == true)
             .whereType<String>()
             .toSet()
             .toList()
           ..sort();
-    final selectedCard = _card == _allCards || !cards.contains(_card)
-        ? _allCards
-        : _card;
-    final filteredTransactions = selectedCard == _allCards
+    final selectedAccount =
+        _account == _allAccounts || !accountNumbers.contains(_account)
+        ? _allAccounts
+        : _account;
+    final filteredTransactions = selectedAccount == _allAccounts
         ? transactions
         : transactions
               .where(
                 (transaction) =>
-                    _lastFour(transaction.cardUsed) == selectedCard,
+                    transaction.accountNumber?.trim() == selectedAccount,
               )
               .toList();
     final stats = PeriodStats.fromTransactions(
@@ -109,7 +111,7 @@ class _AnalyticsViewState extends ConsumerState<AnalyticsView> {
             ],
           ),
           const SizedBox(height: 18),
-          Center(child: _cardSelector(cards, selectedCard)),
+          Center(child: _accountSelector(accountNumbers, selectedAccount)),
           const SizedBox(height: 22),
           _PeriodTabs(
             selected: _period,
@@ -135,12 +137,7 @@ class _AnalyticsViewState extends ConsumerState<AnalyticsView> {
     );
   }
 
-  String? _lastFour(String? cardUsed) {
-    if (cardUsed == null) return null;
-    return RegExp(r'(\d{4})\D*$').firstMatch(cardUsed.trim())?.group(1);
-  }
-
-  Widget _cardSelector(List<String> cards, String selectedCard) {
+  Widget _accountSelector(List<String> accounts, String selectedAccount) {
     return Container(
       height: 40,
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -150,30 +147,43 @@ class _AnalyticsViewState extends ConsumerState<AnalyticsView> {
         boxShadow: AppShadows.soft,
       ),
       child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          value: selectedCard,
-          icon: const Padding(
-            padding: EdgeInsets.only(left: 8),
-            child: Icon(
-              LucideIcons.chevronDown,
-              size: 16,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          dropdownColor: AppColors.background,
-          borderRadius: BorderRadius.circular(20),
-          style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
-          items: [
-            const DropdownMenuItem(value: _allCards, child: Text('All cards')),
-            for (final lastFour in cards)
-              DropdownMenuItem(
-                value: lastFour,
-                child: Text('Card **** $lastFour'),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(LucideIcons.wallet, size: 16, color: AppColors.orange),
+            const SizedBox(width: 8),
+            DropdownButton<String>(
+              value: selectedAccount,
+              icon: const Padding(
+                padding: EdgeInsets.only(left: 8),
+                child: Icon(
+                  LucideIcons.chevronDown,
+                  size: 16,
+                  color: AppColors.textSecondary,
+                ),
               ),
+              dropdownColor: AppColors.background,
+              borderRadius: BorderRadius.circular(20),
+              style: const TextStyle(
+                fontSize: 13,
+                color: AppColors.textPrimary,
+              ),
+              items: [
+                const DropdownMenuItem(
+                  value: _allAccounts,
+                  child: Text('All accounts'),
+                ),
+                for (final accountNumber in accounts)
+                  DropdownMenuItem(
+                    value: accountNumber,
+                    child: Text(accountNumber),
+                  ),
+              ],
+              onChanged: (value) {
+                if (value != null) setState(() => _account = value);
+              },
+            ),
           ],
-          onChanged: (value) {
-            if (value != null) setState(() => _card = value);
-          },
         ),
       ),
     );

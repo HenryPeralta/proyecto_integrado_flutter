@@ -4,7 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../home/domain/entities/bank_card.dart';
-import '../../../home/presentation/widgets/card_widget.dart';
+import '../../../home/presentation/widgets/account_widget.dart';
 import '../../../products/domain/entities/product_entity.dart';
 import '../../../products/presentation/providers/product_providers.dart';
 import '../../data/models/transfer_model.dart';
@@ -65,17 +65,25 @@ class _TransferViewState extends ConsumerState<TransferView> {
       return;
     }
 
-    final products = _availableCards(
+    final accounts = _availableCards(
       ref.read(userProductsProvider).valueOrNull ?? const [],
     );
-    if (products.isEmpty || _selectedCardIndex >= products.length) {
+    if (accounts.isEmpty || _selectedCardIndex >= accounts.length) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Selecciona una tarjeta activa')),
+        const SnackBar(content: Text('Selecciona una cuenta activa')),
       );
       return;
     }
 
-    final sourceCard = products[_selectedCardIndex];
+    final sourceAccount = accounts[_selectedCardIndex];
+    if (sourceAccount.accountNumber?.trim().isNotEmpty != true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('La cuenta seleccionada no tiene número asignado.'),
+        ),
+      );
+      return;
+    }
     setState(() => _isSubmitting = true);
 
     try {
@@ -96,9 +104,8 @@ class _TransferViewState extends ConsumerState<TransferView> {
         category: 'all',
         type: 'expense',
         referenceNumber: 'TRF-${now.millisecondsSinceEpoch}',
-        cardId: sourceCard.id,
-        cardUsed:
-            '${sourceCard.cardholderName ?? 'Card'} •••• ${sourceCard.lastFourDigits ?? '0000'}',
+        accountId: sourceAccount.id,
+        accountNumber: sourceAccount.accountNumber,
         description: description,
         createdAt: now,
       );
@@ -217,9 +224,9 @@ class _TransferViewState extends ConsumerState<TransferView> {
               ),
               const SizedBox(height: 28),
 
-              // FROM - Select Card
+              // FROM - Select Account
               const Text(
-                'From - Select Card',
+                'From - Select Account',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
@@ -231,13 +238,13 @@ class _TransferViewState extends ConsumerState<TransferView> {
                   .watch(userProductsProvider)
                   .when(
                     data: (products) {
-                      final cards = _availableCards(products);
+                      final accounts = _availableCards(products);
                       return SizedBox(
                         height: 208,
-                        child: cards.isEmpty
+                        child: accounts.isEmpty
                             ? Center(
                                 child: Text(
-                                  'No cards available',
+                                  'No accounts available',
                                   style: TextStyle(
                                     color: AppColors.textSecondary,
                                   ),
@@ -247,9 +254,9 @@ class _TransferViewState extends ConsumerState<TransferView> {
                                 controller: _cardPageController,
                                 onPageChanged: (index) =>
                                     setState(() => _selectedCardIndex = index),
-                                itemCount: cards.length,
+                                itemCount: accounts.length,
                                 itemBuilder: (context, index) {
-                                  final product = cards[index];
+                                  final product = accounts[index];
                                   return Padding(
                                     padding: const EdgeInsets.fromLTRB(
                                       6,
@@ -257,14 +264,15 @@ class _TransferViewState extends ConsumerState<TransferView> {
                                       6,
                                       12,
                                     ),
-                                    child: CardWidget(
-                                      card: BankCard(
+                                    child: AccountWidget(
+                                      account: BankCard(
                                         balance: product.balance,
                                         expiry: product.expiryDate ?? '00/00',
-                                        number:
-                                            '•••• •••• •••• ${product.lastFourDigits ?? '0000'}',
+                                        number: '',
                                         cardholderName:
                                             product.cardholderName ?? '',
+                                        accountNumber:
+                                            product.accountNumber ?? '',
                                       ),
                                     ),
                                   );

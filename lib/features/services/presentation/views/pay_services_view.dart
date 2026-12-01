@@ -25,7 +25,7 @@ class _PayServicesViewState extends ConsumerState<PayServicesView> {
   final _account = TextEditingController();
   ServiceCategory _category = ServiceCategory.electricity;
   String? _provider = ServiceCategory.electricity.providers.first;
-  String? _selectedCardId;
+  String? _selectedAccountId;
   bool _isPaying = false;
 
   @override
@@ -41,12 +41,20 @@ class _PayServicesViewState extends ConsumerState<PayServicesView> {
     });
   }
 
-  Future<void> _payBill(double amount, ProductEntity selectedCard) async {
+  Future<void> _payBill(double amount, ProductEntity selectedAccount) async {
     if (_isPaying) return;
     if (_account.text.trim().isEmpty || _provider == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Ingresa el número de cuenta del servicio'),
+        ),
+      );
+      return;
+    }
+    if (selectedAccount.accountNumber?.trim().isNotEmpty != true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('La cuenta seleccionada no tiene número asignado.'),
         ),
       );
       return;
@@ -67,9 +75,8 @@ class _PayServicesViewState extends ConsumerState<PayServicesView> {
         category: 'services',
         type: 'expense',
         referenceNumber: 'SRV-${now.millisecondsSinceEpoch}',
-        cardId: selectedCard.id,
-        cardUsed:
-            '${selectedCard.cardholderName ?? 'Card'} •••• ${selectedCard.lastFourDigits ?? '----'}',
+        accountId: selectedAccount.id,
+        accountNumber: selectedAccount.accountNumber,
         description: 'Pago simulado a $_provider (${_category.label})',
         createdAt: now,
       );
@@ -108,7 +115,7 @@ class _PayServicesViewState extends ConsumerState<PayServicesView> {
   Widget build(BuildContext context) {
     final amount = _category.pendingBalance;
     final productsAsync = ref.watch(userProductsProvider);
-    final cards =
+    final accounts =
         productsAsync.valueOrNull
             ?.where(
               (product) =>
@@ -117,7 +124,7 @@ class _PayServicesViewState extends ConsumerState<PayServicesView> {
             )
             .toList() ??
         const <ProductEntity>[];
-    final selectedCard = _getSelectedCard(cards);
+    final selectedAccount = _getSelectedAccount(accounts);
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -175,14 +182,14 @@ class _PayServicesViewState extends ConsumerState<PayServicesView> {
                 const LinearProgressIndicator(color: AppColors.orange),
               if (productsAsync.hasError)
                 Text(
-                  'No se pudieron cargar las tarjetas: ${productsAsync.error}',
+                  'No se pudieron cargar las cuentas: ${productsAsync.error}',
                   style: const TextStyle(color: AppColors.textSecondary),
                 ),
-              if (cards.isEmpty && !productsAsync.isLoading)
+              if (accounts.isEmpty && !productsAsync.isLoading)
                 const Padding(
                   padding: EdgeInsets.only(bottom: 12),
                   child: Text(
-                    'No hay tarjetas activas para realizar el pago.',
+                    'No hay cuentas activas para realizar el pago.',
                     style: TextStyle(color: AppColors.textSecondary),
                   ),
                 ),
@@ -196,16 +203,16 @@ class _PayServicesViewState extends ConsumerState<PayServicesView> {
               BillSummaryCard(
                 service: _category.label,
                 amount: amount,
-                cards: cards,
-                selectedCard: selectedCard,
-                onCardChanged: (cardId) =>
-                    setState(() => _selectedCardId = cardId),
+                accounts: accounts,
+                selectedAccount: selectedAccount,
+                onAccountChanged: (accountId) =>
+                    setState(() => _selectedAccountId = accountId),
               ),
               const SizedBox(height: 28),
               GestureDetector(
-                onTap: _isPaying || selectedCard == null
+                onTap: _isPaying || selectedAccount == null
                     ? null
-                    : () => _payBill(amount, selectedCard),
+                    : () => _payBill(amount, selectedAccount),
                 child: Container(
                   height: 56,
                   alignment: Alignment.center,
@@ -243,10 +250,10 @@ class _PayServicesViewState extends ConsumerState<PayServicesView> {
     );
   }
 
-  ProductEntity? _getSelectedCard(List<ProductEntity> cards) {
-    for (final card in cards) {
-      if (card.id == _selectedCardId) return card;
+  ProductEntity? _getSelectedAccount(List<ProductEntity> accounts) {
+    for (final account in accounts) {
+      if (account.id == _selectedAccountId) return account;
     }
-    return cards.isEmpty ? null : cards.first;
+    return accounts.isEmpty ? null : accounts.first;
   }
 }

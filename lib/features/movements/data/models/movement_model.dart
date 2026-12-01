@@ -12,6 +12,8 @@ class MovementModel {
   final String category;
   final String type;
   final String? referenceNumber;
+  final String? accountId;
+  final String? accountNumber;
   final String? cardId;
   final String? cardUsed;
   final String? description;
@@ -27,6 +29,8 @@ class MovementModel {
     required this.category,
     required this.type,
     this.referenceNumber,
+    this.accountId,
+    this.accountNumber,
     this.cardId,
     this.cardUsed,
     this.description,
@@ -34,7 +38,7 @@ class MovementModel {
   });
 
   Map<String, dynamic> toMap() {
-    return {
+    final map = <String, dynamic>{
       'id': id,
       'userId': userId,
       'title': title,
@@ -44,11 +48,14 @@ class MovementModel {
       'category': category,
       'type': type,
       'referenceNumber': referenceNumber,
-      'cardId': cardId,
-      'cardUsed': cardUsed,
+      'accountId': accountId,
+      'accountNumber': accountNumber,
       'description': description,
       'createdAt': createdAt,
     };
+    if (cardId != null) map['cardId'] = cardId;
+    if (cardUsed != null) map['cardUsed'] = cardUsed;
+    return map;
   }
 
   factory MovementModel.fromMap(Map<String, dynamic> map) {
@@ -84,6 +91,8 @@ class MovementModel {
       category: map['category'] ?? 'all',
       type: map['type'] ?? 'expense',
       referenceNumber: map['referenceNumber'],
+      accountId: map['accountId'],
+      accountNumber: map['accountNumber'],
       cardId: map['cardId'],
       cardUsed: map['cardUsed'],
       description: map['description'],
@@ -107,6 +116,8 @@ class MovementModel {
       category: _stringToCategory(category),
       type: type == 'income' ? TransactionType.income : TransactionType.expense,
       referenceNumber: referenceNumber,
+      accountId: accountId,
+      accountNumber: accountNumber,
       cardId: cardId,
       cardUsed: cardUsed,
       description: description,

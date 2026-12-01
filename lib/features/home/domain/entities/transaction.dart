@@ -11,6 +11,8 @@ class Transaction {
   final TransactionCategory category;
   final TransactionType type;
   final String? referenceNumber;
+  final String? accountId;
+  final String? accountNumber;
   final String? cardId;
   final String? cardUsed;
   final String? description;
@@ -25,6 +27,8 @@ class Transaction {
     required this.category,
     required this.type,
     this.referenceNumber,
+    this.accountId,
+    this.accountNumber,
     this.cardId,
     this.cardUsed,
     this.description,
