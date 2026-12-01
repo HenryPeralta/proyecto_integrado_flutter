@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../domain/entities/bank_card.dart';
-import 'neumorphic_container.dart';
 
 class CardWidget extends StatelessWidget {
   final BankCard card;
@@ -17,18 +16,14 @@ class CardWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return AspectRatio(
       aspectRatio: 1.75,
-      child: NeumorphicContainer(
-        radius: 32,
-        shadows: const [
-          BoxShadow(
-            color: Color(0x1A4A3B32),
-            offset: Offset(0, 8),
-            blurRadius: 18,
-            spreadRadius: -2,
-          ),
-        ],
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.background,
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: AppShadows.raised,
+        ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(32),
+          borderRadius: BorderRadius.circular(28),
           child: Stack(
             children: [
               Positioned(

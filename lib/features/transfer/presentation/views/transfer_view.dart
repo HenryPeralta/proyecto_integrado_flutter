@@ -17,6 +17,10 @@ class TransferView extends ConsumerStatefulWidget {
 }
 
 class _TransferViewState extends ConsumerState<TransferView> {
+  final PageController _cardPageController = PageController(
+    viewportFraction: 0.99,
+  );
+
   // Source card
   int _selectedCardIndex = 0;
 
@@ -138,6 +142,7 @@ class _TransferViewState extends ConsumerState<TransferView> {
 
   @override
   void dispose() {
+    _cardPageController.dispose();
     _accountNumberController.dispose();
     _recipientNameController.dispose();
     _amountController.dispose();
@@ -206,7 +211,7 @@ class _TransferViewState extends ConsumerState<TransferView> {
                   .watch(userProductsProvider)
                   .when(
                     data: (products) => SizedBox(
-                      height: 190,
+                      height: 208,
                       child: products.isEmpty
                           ? Center(
                               child: Text(
@@ -217,30 +222,39 @@ class _TransferViewState extends ConsumerState<TransferView> {
                               ),
                             )
                           : PageView.builder(
+                              controller: _cardPageController,
                               onPageChanged: (index) =>
                                   setState(() => _selectedCardIndex = index),
                               itemCount: products.length,
                               itemBuilder: (context, index) {
                                 final product = products[index];
-                                return CardWidget(
-                                  card: BankCard(
-                                    balance: product.balance,
-                                    expiry: product.expiryDate ?? '00/00',
-                                    number:
-                                        '•••• •••• •••• ${product.lastFourDigits ?? '0000'}',
-                                    cardholderName:
-                                        product.cardholderName ?? '',
+                                return Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    6,
+                                    8,
+                                    6,
+                                    12,
+                                  ),
+                                  child: CardWidget(
+                                    card: BankCard(
+                                      balance: product.balance,
+                                      expiry: product.expiryDate ?? '00/00',
+                                      number:
+                                          '•••• •••• •••• ${product.lastFourDigits ?? '0000'}',
+                                      cardholderName:
+                                          product.cardholderName ?? '',
+                                    ),
                                   ),
                                 );
                               },
                             ),
                     ),
                     loading: () => SizedBox(
-                      height: 190,
+                      height: 208,
                       child: const Center(child: CircularProgressIndicator()),
                     ),
                     error: (error, stack) => SizedBox(
-                      height: 190,
+                      height: 208,
                       child: Center(child: Text('Error: $error')),
                     ),
                   ),

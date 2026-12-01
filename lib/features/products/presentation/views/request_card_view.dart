@@ -1,39 +1,125 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../auth/presentation/widgets/neumorphic_text_field.dart';
 import '../../../home/presentation/widgets/neumorphic_container.dart';
 import '../../../services/presentation/widgets/provider_dropdown.dart';
 import '../../../transfer/presentation/widgets/transfer_success_dialog.dart';
+import '../../data/datasources/firestore_card_request_data_source.dart';
 import '../../domain/entities/card_product.dart';
 import '../widgets/benefits_card.dart';
 import '../widgets/card_carousel.dart';
 import '../widgets/card_type_tabs.dart';
+import '../providers/product_providers.dart';
 
-class RequestCardView extends StatefulWidget {
+class RequestCardView extends ConsumerStatefulWidget {
   const RequestCardView({super.key});
 
   @override
-  State<RequestCardView> createState() => _RequestCardViewState();
+  ConsumerState<RequestCardView> createState() => _RequestCardViewState();
 }
 
-class _RequestCardViewState extends State<RequestCardView> {
+class _RequestCardViewState extends ConsumerState<RequestCardView> {
   static const _addresses = ['Home - Main Street 123', 'Work - Park Avenue 45'];
 
-  final _name = TextEditingController(text: 'John Doe');
-  final _income = TextEditingController();
+  late final TextEditingController _name;
+  late final TextEditingController _income;
   CardType _type = CardType.debit;
   int _index = 0;
+  bool _isSubmitting = false;
 
   List<CardProduct> get _products => CardProduct.of(_type);
   String? _address = _addresses.first;
+
+  @override
+  void initState() {
+    super.initState();
+    _name = TextEditingController(
+      text: ref.read(authProvider).user?.username ?? '',
+    );
+    _income = TextEditingController();
+  }
 
   @override
   void dispose() {
     _name.dispose();
     _income.dispose();
     super.dispose();
+  }
+
+  Future<void> _submitApplication() async {
+    if (_isSubmitting) return;
+
+    final user = ref.read(authProvider).user;
+    if (user == null) {
+      _showMessage('Debes iniciar sesión para solicitar una tarjeta.');
+      return;
+    }
+
+    final cardholderName = _name.text.trim();
+    if (cardholderName.isEmpty || _address == null) {
+      _showMessage('Completa el nombre y la dirección de entrega.');
+      return;
+    }
+
+    double? monthlyIncome;
+    if (_type == CardType.credit) {
+      monthlyIncome = double.tryParse(_income.text.trim());
+      if (monthlyIncome == null ||
+          !monthlyIncome.isFinite ||
+          monthlyIncome <= 0) {
+        _showMessage('Ingresa un ingreso mensual válido.');
+        return;
+      }
+    }
+
+    final product = _products[_index];
+    final productId = '${product.type.name}_${product.name}';
+    setState(() => _isSubmitting = true);
+
+    try {
+      final result = await ref
+          .read(cardRequestDataSourceProvider)
+          .submitRequest(
+            productId: productId,
+            productName: product.name,
+            productType: product.type.name,
+            cardholderName: cardholderName,
+            deliveryAddress: _address!,
+            monthlyIncome: monthlyIncome,
+          );
+
+      if (!mounted) return;
+      if (result == CardRequestSubmissionResult.alreadyPending) {
+        _showMessage('Ya tienes una solicitud en proceso para este producto.');
+        return;
+      }
+
+      await showTransferSuccessDialog(
+        context,
+        title: 'Solicitud recibida',
+        subtitle:
+            'Pronto un asesor se comunicará contigo para darle seguimiento a tu solicitud.',
+        gradientButton: true,
+      );
+    } catch (error) {
+      if (mounted) {
+        _showMessage('No se pudo enviar la solicitud: $error');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -121,13 +207,7 @@ class _RequestCardViewState extends State<RequestCardView> {
               ],
               const SizedBox(height: 28),
               GestureDetector(
-                onTap: () => showTransferSuccessDialog(
-                  context,
-                  title: 'Application Sent!',
-                  subtitle:
-                      'We are reviewing your request and will notify you soon',
-                  gradientButton: true,
-                ),
+                onTap: _isSubmitting ? null : _submitApplication,
                 child: Container(
                   height: 56,
                   width: double.infinity,
@@ -147,14 +227,16 @@ class _RequestCardViewState extends State<RequestCardView> {
                       ),
                     ],
                   ),
-                  child: const Text(
-                    'Submit Application',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
-                  ),
+                  child: _isSubmitting
+                      ? const CircularProgressIndicator(color: Colors.white)
+                      : const Text(
+                          'Submit Application',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
                 ),
               ),
             ],
