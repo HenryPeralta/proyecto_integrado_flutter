@@ -7,6 +7,7 @@ import '../../../home/domain/entities/transaction.dart';
 import '../../../home/presentation/widgets/neumorphic_container.dart';
 import '../../../movements/presentation/providers/movements_providers.dart';
 import '../../domain/entities/period_stats.dart';
+import '../widgets/ai_account_insights_card.dart';
 import '../widgets/category_breakdown.dart';
 import '../widgets/comparison_chart.dart';
 import '../widgets/summary_cards.dart';
@@ -49,16 +50,25 @@ class _AnalyticsViewState extends ConsumerState<AnalyticsView> {
   }
 
   Widget _buildAnalytics(List<Transaction> transactions) {
-    final accountNumbers =
-        transactions
-            .map((transaction) => transaction.accountNumber?.trim())
-            .where((accountNumber) => accountNumber?.isNotEmpty == true)
-            .whereType<String>()
-            .toSet()
-            .toList()
-          ..sort();
+    final accountsById = <String, String>{};
+    for (final transaction in transactions) {
+      final accountId = transaction.accountId?.trim().isNotEmpty == true
+          ? transaction.accountId!.trim()
+          : transaction.cardId?.trim();
+      final accountNumber = transaction.accountNumber?.trim();
+      if (accountId != null &&
+          accountId.isNotEmpty &&
+          accountNumber != null &&
+          accountNumber.isNotEmpty) {
+        accountsById[accountId] = accountNumber;
+      }
+    }
+    final accountIds = accountsById.keys.toList()
+      ..sort((left, right) {
+        return accountsById[left]!.compareTo(accountsById[right]!);
+      });
     final selectedAccount =
-        _account == _allAccounts || !accountNumbers.contains(_account)
+        _account == _allAccounts || !accountsById.containsKey(_account)
         ? _allAccounts
         : _account;
     final filteredTransactions = selectedAccount == _allAccounts
@@ -66,7 +76,10 @@ class _AnalyticsViewState extends ConsumerState<AnalyticsView> {
         : transactions
               .where(
                 (transaction) =>
-                    transaction.accountNumber?.trim() == selectedAccount,
+                    (transaction.accountId?.trim().isNotEmpty == true
+                        ? transaction.accountId!.trim()
+                        : transaction.cardId?.trim()) ==
+                    selectedAccount,
               )
               .toList();
     final stats = PeriodStats.fromTransactions(
@@ -111,7 +124,14 @@ class _AnalyticsViewState extends ConsumerState<AnalyticsView> {
             ],
           ),
           const SizedBox(height: 18),
-          Center(child: _accountSelector(accountNumbers, selectedAccount)),
+          Center(child: _accountSelector(accountIds, accountsById, selectedAccount)),
+          const SizedBox(height: 18),
+          AiAccountInsightsCard(
+            accountId: selectedAccount == _allAccounts
+                ? null
+                : selectedAccount,
+            period: _period.name,
+          ),
           const SizedBox(height: 22),
           _PeriodTabs(
             selected: _period,
@@ -137,7 +157,11 @@ class _AnalyticsViewState extends ConsumerState<AnalyticsView> {
     );
   }
 
-  Widget _accountSelector(List<String> accounts, String selectedAccount) {
+  Widget _accountSelector(
+    List<String> accountIds,
+    Map<String, String> accountsById,
+    String selectedAccount,
+  ) {
     return Container(
       height: 40,
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -173,10 +197,10 @@ class _AnalyticsViewState extends ConsumerState<AnalyticsView> {
                   value: _allAccounts,
                   child: Text('All accounts'),
                 ),
-                for (final accountNumber in accounts)
+                for (final accountId in accountIds)
                   DropdownMenuItem(
-                    value: accountNumber,
-                    child: Text(accountNumber),
+                    value: accountId,
+                    child: Text(accountsById[accountId]!),
                   ),
               ],
               onChanged: (value) {

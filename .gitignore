@@ -32,6 +32,12 @@ migrate_working_dir/
 .pub/
 /build/
 /coverage/
+/mcp-server/node_modules/
+/mcp-server/dist/
+/mcp-server/coverage/
+**/.env
+**/.env.*
+!**/.env.example
 
 # Symbolication related
 app.*.symbols
